@@ -23,6 +23,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int CAMERA_PERMISSION_REQUEST_CODE = 200;
 
     private GLSurfaceView glSurfaceView;
+    private CameraHandler cameraHandler; // <-- ADD THIS VARIABLE
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,7 +80,6 @@ public class MainActivity extends AppCompatActivity {
     private void initializeApp() {
         Log.d(TAG, "Permissions granted, initializing app.");
 
-        // --- CHANGES ARE HERE ---
         // Set the OpenGL ES version to 2.0
         glSurfaceView.setEGLContextClientVersion(2);
 
@@ -90,8 +90,11 @@ public class MainActivity extends AppCompatActivity {
         glSurfaceView.setRenderer(renderer);
 
         // Set the render mode to only draw when there's a new frame.
-        // This is more efficient than redrawing constantly.
         glSurfaceView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+
+        // --- CHANGE IS HERE ---
+        // Create an instance of our camera handler
+        cameraHandler = new CameraHandler();
     }
 
     @Override
@@ -108,9 +111,12 @@ public class MainActivity extends AppCompatActivity {
         if (glSurfaceView != null) {
             glSurfaceView.onPause();
         }
+        // --- CHANGE IS HERE ---
+        // Release the camera when the app is paused.
+        if (cameraHandler != null) {
+            cameraHandler.releaseCamera();
+        }
     }
-
-    // --- NEW METHODS ADDED HERE ---
 
     /**
      * This method is called by our CameraRenderer when the SurfaceTexture is ready.
@@ -119,7 +125,11 @@ public class MainActivity extends AppCompatActivity {
      */
     public void onSurfaceTextureCreated(SurfaceTexture surfaceTexture) {
         Log.d(TAG, "SurfaceTexture created. Ready to start camera.");
-        // TODO: Start the camera preview here
+        // --- CHANGE IS HERE ---
+        // Start the camera now that the rendering surface is available.
+        if (cameraHandler != null) {
+            cameraHandler.startCamera(surfaceTexture);
+        }
     }
 
     /**
