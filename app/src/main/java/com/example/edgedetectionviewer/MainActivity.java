@@ -23,7 +23,18 @@ public class MainActivity extends AppCompatActivity {
     private static final int CAMERA_PERMISSION_REQUEST_CODE = 200;
 
     private GLSurfaceView glSurfaceView;
-    private CameraHandler cameraHandler; // <-- ADD THIS VARIABLE
+    private CameraHandler cameraHandler;
+
+    // --- CHANGE IS HERE ---
+    /**
+     * A native method that is implemented by the 'edge' native library,
+     * which is packaged with this application. This function will process the camera frame.
+     * @param textureId The ID of the OpenGL texture containing the camera frame.
+     * @param width The width of the frame.
+     * @param height The height of the frame.
+     */
+    public native void processFrame(int textureId, int width, int height);
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,7 +103,6 @@ public class MainActivity extends AppCompatActivity {
         // Set the render mode to only draw when there's a new frame.
         glSurfaceView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
 
-        // --- CHANGE IS HERE ---
         // Create an instance of our camera handler
         cameraHandler = new CameraHandler();
     }
@@ -111,7 +121,6 @@ public class MainActivity extends AppCompatActivity {
         if (glSurfaceView != null) {
             glSurfaceView.onPause();
         }
-        // --- CHANGE IS HERE ---
         // Release the camera when the app is paused.
         if (cameraHandler != null) {
             cameraHandler.releaseCamera();
@@ -125,7 +134,6 @@ public class MainActivity extends AppCompatActivity {
      */
     public void onSurfaceTextureCreated(SurfaceTexture surfaceTexture) {
         Log.d(TAG, "SurfaceTexture created. Ready to start camera.");
-        // --- CHANGE IS HERE ---
         // Start the camera now that the rendering surface is available.
         if (cameraHandler != null) {
             cameraHandler.startCamera(surfaceTexture);
