@@ -1,12 +1,13 @@
 package com.example.edgedetectionviewer;
 
 import android.graphics.SurfaceTexture;
+import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.util.Log;
+
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
-import android.opengl.GLES11Ext;
 
 public class CameraRenderer implements GLSurfaceView.Renderer, SurfaceTexture.OnFrameAvailableListener {
 
@@ -16,6 +17,10 @@ public class CameraRenderer implements GLSurfaceView.Renderer, SurfaceTexture.On
     private SurfaceTexture surfaceTexture;
     private int glTextureId = 0;
     private boolean isFrameAvailable = false;
+
+    // --- ADD THESE VARIABLES ---
+    private int viewWidth = 0;
+    private int viewHeight = 0;
 
     public CameraRenderer(MainActivity activity) {
         this.activity = activity;
@@ -44,6 +49,11 @@ public class CameraRenderer implements GLSurfaceView.Renderer, SurfaceTexture.On
     @Override
     public void onSurfaceChanged(GL10 gl, int width, int height) {
         GLES20.glViewport(0, 0, width, height);
+
+        // --- CHANGE IS HERE ---
+        // Store the new dimensions
+        this.viewWidth = width;
+        this.viewHeight = height;
     }
 
     @Override
@@ -60,7 +70,11 @@ public class CameraRenderer implements GLSurfaceView.Renderer, SurfaceTexture.On
             }
         }
 
-        // We will add drawing code here in a later step
+        // --- CHANGE IS HERE ---
+        // Call the C++ processing function if the view is ready.
+        if (viewWidth > 0 && viewHeight > 0) {
+            activity.processFrame(glTextureId, viewWidth, viewHeight);
+        }
     }
 
     @Override
@@ -70,5 +84,3 @@ public class CameraRenderer implements GLSurfaceView.Renderer, SurfaceTexture.On
         activity.getGLSurfaceView().requestRender();
     }
 }
-
-// Note: You will see an error on 'GLES11Ext'. We will fix this in the next step.
