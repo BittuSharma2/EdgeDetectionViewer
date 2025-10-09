@@ -43,6 +43,8 @@ public class CameraRenderer implements GLSurfaceView.Renderer, SurfaceTexture.On
         // Pass the created SurfaceTexture back to the MainActivity
         activity.onSurfaceTextureCreated(surfaceTexture);
 
+        // Call the native method to set up C++ side OpenGL stuff
+        activity.onSurfaceCreated();
         Log.d(TAG, "Surface created, GL Texture ID: " + glTextureId);
     }
 

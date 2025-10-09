@@ -34,7 +34,7 @@ public class MainActivity extends AppCompatActivity {
      * @param height The height of the frame.
      */
     public native void processFrame(int textureId, int width, int height);
-
+    public native void onSurfaceCreated();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
