@@ -8,7 +8,6 @@
 #include <GLES2/gl2ext.h> // Needed for GL_TEXTURE_EXTERNAL_OES
 
 // --- OpenGL Shader Code ---
-// This simple shader just draws a texture onto a rectangle.
 const char* VERTEX_SHADER =
         "attribute vec4 vPosition;\n"
         "attribute vec2 vTexCoord;\n"
@@ -32,6 +31,7 @@ const char* FRAGMENT_SHADER =
 GLuint simple_shader_program;
 GLuint processed_texture_id;
 cv::Mat frame_rgba, frame_gray, canny_edges;
+bool processing_enabled = true;
 
 // Helper to compile a shader
 GLuint compileShader(GLenum type, const char* source) {
@@ -55,9 +55,15 @@ GLuint createProgram(const char* vs, const char* fs) {
 
 // --- JNI Functions ---
 
+// This function is called by the Java button's click listener
+extern "C" JNIEXPORT void JNICALL
+Java_com_example_edgedetectionviewer_MainActivity_toggleProcessing(JNIEnv* env, jobject /* this */) {
+    processing_enabled = !processing_enabled;
+}
+
 // Keep this function for testing if needed
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_example_edge_MainActivity_stringFromJNI(JNIEnv* env, jobject /* this */) {
+Java_com_example_edgedetectionviewer_MainActivity_stringFromJNI(JNIEnv* env, jobject /* this */) {
     std::string version = cv::getVersionString();
     std::string hello = "Hello from C++.\nUsing OpenCV version: " + version;
     return env->NewStringUTF(hello.c_str());
@@ -65,7 +71,7 @@ Java_com_example_edge_MainActivity_stringFromJNI(JNIEnv* env, jobject /* this */
 
 // This function will be called once when the GLSurface is created.
 extern "C" JNIEXPORT void JNICALL
-Java_com_example_edge_MainActivity_onSurfaceCreated(JNIEnv* env, jobject /* this */) {
+Java_com_example_edgedetectionviewer_MainActivity_onSurfaceCreated(JNIEnv* env, jobject /* this */) {
     simple_shader_program = createProgram(VERTEX_SHADER, FRAGMENT_SHADER);
 
     // Create a texture to hold our processed frame
@@ -78,39 +84,37 @@ Java_com_example_edge_MainActivity_onSurfaceCreated(JNIEnv* env, jobject /* this
 
 // This is the main processing function called on every frame.
 extern "C" JNIEXPORT void JNICALL
-Java_com_example_edge_MainActivity_processFrame(
+Java_com_example_edgedetectionviewer_MainActivity_processFrame(
         JNIEnv* env,
         jobject /* this */,
         jint textureId,
         jint width,
         jint height) {
 
-    // 1. Read pixels from the input texture
-    // We create a temporary buffer, read the pixels, and then wrap it in a Mat.
-    // This is a CPU-intensive operation. For higher performance, this should be done on the GPU with shaders.
+    // 1. Read pixels from the input texture (always do this).
     frame_rgba.create(height, width, CV_8UC4);
     glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, frame_rgba.data);
 
-    // 2. Process with OpenCV
-    cv::cvtColor(frame_rgba, frame_gray, cv::COLOR_RGBA2GRAY);
-    cv::GaussianBlur(frame_gray, frame_gray, cv::Size(5, 5), 0);
-    cv::Canny(frame_gray, canny_edges, 100, 200); // Adjust thresholds as needed
+    // --- CHANGE IS HERE ---
+    // 2. Process with OpenCV ONLY if the flag is enabled.
+    if (processing_enabled) {
+        cv::cvtColor(frame_rgba, frame_gray, cv::COLOR_RGBA2GRAY);
+        cv::GaussianBlur(frame_gray, frame_gray, cv::Size(5, 5), 0);
+        cv::Canny(frame_gray, canny_edges, 100, 200);
+        cv::cvtColor(canny_edges, frame_rgba, cv::COLOR_GRAY2RGBA);
+    }
+    // If 'processing_enabled' is false, the original 'frame_rgba' is used, showing the raw feed.
 
-    // 3. Convert Canny's single-channel output back to RGBA
-    cv::cvtColor(canny_edges, frame_rgba, cv::COLOR_GRAY2RGBA);
-
-    // 4. Upload the processed data to our output texture
+    // 3. Upload the resulting data (either processed or raw) to our output texture.
     glBindTexture(GL_TEXTURE_2D, processed_texture_id);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, frame_rgba.data);
 
-    // 5. Render the processed texture to the screen
-    // We bind the external texture target to our processed texture and use the simple shader to draw it.
+    // 4. Render the texture to the screen (always do this).
     glUseProgram(simple_shader_program);
     GLint position_handle = glGetAttribLocation(simple_shader_program, "vPosition");
     GLint tex_coord_handle = glGetAttribLocation(simple_shader_program, "vTexCoord");
     GLint texture_handle = glGetUniformLocation(simple_shader_program, "sTexture");
 
-    // Vertex data for a fullscreen quad
     GLfloat vertices[] = {-1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f, -1.0f};
     GLfloat tex_coords[] = {0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f};
 
