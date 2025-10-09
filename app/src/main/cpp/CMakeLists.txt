@@ -17,4 +17,5 @@ find_library(log-lib log)
 # Links your library against the actual compiled OpenCV code and the log library.
 target_link_libraries(edge
         opencv_java4
+        GLESv2
         ${log-lib})
