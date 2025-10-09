@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.graphics.SurfaceTexture;
 import android.opengl.GLSurfaceView;
 import android.os.Bundle;
 import android.util.Log;
@@ -77,7 +78,20 @@ public class MainActivity extends AppCompatActivity {
 
     private void initializeApp() {
         Log.d(TAG, "Permissions granted, initializing app.");
-        // We will set up the camera and OpenGL renderer here in the next step
+
+        // --- CHANGES ARE HERE ---
+        // Set the OpenGL ES version to 2.0
+        glSurfaceView.setEGLContextClientVersion(2);
+
+        // Create an instance of our new renderer
+        CameraRenderer renderer = new CameraRenderer(this);
+
+        // Set the renderer for the GLSurfaceView
+        glSurfaceView.setRenderer(renderer);
+
+        // Set the render mode to only draw when there's a new frame.
+        // This is more efficient than redrawing constantly.
+        glSurfaceView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
     }
 
     @Override
@@ -94,5 +108,25 @@ public class MainActivity extends AppCompatActivity {
         if (glSurfaceView != null) {
             glSurfaceView.onPause();
         }
+    }
+
+    // --- NEW METHODS ADDED HERE ---
+
+    /**
+     * This method is called by our CameraRenderer when the SurfaceTexture is ready.
+     * We will use this to start the camera in the next step.
+     * @param surfaceTexture The prepared SurfaceTexture from the renderer.
+     */
+    public void onSurfaceTextureCreated(SurfaceTexture surfaceTexture) {
+        Log.d(TAG, "SurfaceTexture created. Ready to start camera.");
+        // TODO: Start the camera preview here
+    }
+
+    /**
+     * A helper method to allow our renderer to access the GLSurfaceView.
+     * @return The instance of our GLSurfaceView.
+     */
+    public GLSurfaceView getGLSurfaceView() {
+        return glSurfaceView;
     }
 }
