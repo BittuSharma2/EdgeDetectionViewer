@@ -64,9 +64,7 @@ The data flows in a clean, one-way pipeline from the camera to the screen on eve
     
         
 
-**<h2>⚙️ Setup and Build Instructions</h3>**
-
-**<h3>Android Application<h3>**
+**<h2>⚙️ Setup and Build Instructions</h2>**
 
 **<h3>Prerequisites:</h3>**
 
